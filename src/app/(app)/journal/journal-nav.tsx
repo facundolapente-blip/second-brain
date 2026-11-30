@@ -86,9 +86,9 @@ export function JournalNav() {
         <div className="flex justify-center">
           <button
             type="button"
-            onClick={() => write()}
+            onClick={() => write(undefined, true)}
             disabled={pending}
-            aria-label="Escribir hoy"
+            aria-label="Nueva entrada"
             className="lift -mt-5 inline-flex size-[58px] items-center justify-center rounded-full bg-ink text-on-ink ring-[5px] ring-bg transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 active:scale-95 disabled:opacity-70 motion-reduce:transition-none"
           >
             <PenNib size={26} className={cx(pending && "motion-safe:animate-pulse")} />
@@ -119,11 +119,11 @@ export function JournalTabs() {
 }
 
 /** Botón de escribir en la cabecera (solo pantalla grande; en el celular está la barra). */
-export function WriteTodayButton({ wroteToday }: { wroteToday?: boolean }) {
+export function NewEntryButton() {
   const { pending, write } = useWrite();
   return (
-    <Button variant="accent" size="sm" className="max-lg:hidden" disabled={pending} onClick={() => write()}>
-      <Plus size={16} weight="bold" /> {wroteToday ? "Seguir hoy" : "Escribir hoy"}
+    <Button variant="accent" size="sm" className="max-lg:hidden" disabled={pending} onClick={() => write(undefined, true)}>
+      <Plus size={16} weight="bold" /> Nueva entrada
     </Button>
   );
 }

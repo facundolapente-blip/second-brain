@@ -3,7 +3,7 @@ import { formatLong, formatMonth, shiftMonth, todayISO } from "@/lib/dates";
 import { MOODS, moodInfo } from "@/lib/journal-logic";
 import { tone } from "@/lib/palette";
 import { JournalHeader, MoodBadge, Stat } from "../journal-ui";
-import { JournalTabs, WriteTodayButton } from "../journal-nav";
+import { JournalTabs, NewEntryButton } from "../journal-nav";
 import { MonthColumns, MonthHeatmap, WeekdayBars } from "./stats-charts";
 import { SlideOnChange } from "@/components/motion-wrap";
 import { JournalMonthNav } from "../month-nav";
@@ -40,7 +40,7 @@ export default async function StatsPage({ searchParams }: PageProps<"/journal/es
   if (s.totalEntries === 0) {
     return (
       <>
-        <JournalHeader title="Estadísticas" back="/journal" wide tabs={<JournalTabs />} actions={<WriteTodayButton />} />
+        <JournalHeader title="Estadísticas" back="/journal" wide tabs={<JournalTabs />} actions={<NewEntryButton />} />
         <main className="mx-auto max-w-3xl px-4 pt-6 lg:px-10">
           <JCard icon="chart" title="Todavía no hay números" meta="Sin entradas">
             <p className="max-w-[52ch] text-[15px] leading-relaxed text-muted">
@@ -54,7 +54,7 @@ export default async function StatsPage({ searchParams }: PageProps<"/journal/es
 
   return (
     <>
-      <JournalHeader title="Estadísticas" back="/journal" wide tabs={<JournalTabs />} actions={<WriteTodayButton />} />
+      <JournalHeader title="Estadísticas" back="/journal" wide tabs={<JournalTabs />} actions={<NewEntryButton />} />
 
       <main className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4 px-4 pt-3 lg:max-w-6xl lg:grid-cols-12 lg:gap-5 lg:px-10 lg:pt-8">
         {/* Lo grande: todo lo escrito. Una sola cifra protagonista; al lado, tres cifras en tarjetas. */}

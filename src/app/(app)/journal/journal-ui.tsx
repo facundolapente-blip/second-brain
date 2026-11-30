@@ -150,7 +150,7 @@ export function JournalHeader({
 
 // ─── Escribir ───────────────────────────────────────────────────────────────
 
-/** Abre la entrada del día o crea una. Sin fecha, es hoy. */
+/** Abre la entrada del día o crea una. Sin fecha, es hoy; con `nueva`, siempre crea otra. */
 export function useWrite() {
   const [pending, start] = useSafeTransition();
   return {

@@ -1427,12 +1427,12 @@ function JournalCard({ d }: { d: Dashboard }) {
           <span className="line-clamp-4 text-[14px] leading-relaxed text-fg/85">{j.last.excerpt}</span>
         </Link>
       )}
-      <form action={writeOnDay.bind(null, undefined, false)} className="mt-auto">
+      <form action={writeOnDay.bind(null, undefined, true)} className="mt-auto">
         <button
           type="submit"
           className="group inline-flex h-12 w-full items-center justify-between gap-2 rounded-full bg-ink pr-1.5 pl-5 text-[14px] font-medium text-on-ink transition-[opacity,transform] duration-200 hover:opacity-90 active:scale-[0.98]"
         >
-          {j.wroteToday ? "Seguir escribiendo hoy" : "Escribir hoy"}
+          Nueva entrada
           <span className="inline-flex size-9 items-center justify-center rounded-full bg-white/15 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5">
             <NotePencil size={17} aria-hidden />
           </span>

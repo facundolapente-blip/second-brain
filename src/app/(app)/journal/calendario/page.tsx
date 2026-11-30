@@ -7,7 +7,7 @@ import { addDays, diffDays, formatLong, formatShort, isISODate, monthBounds, tod
 import { MOODS, moodInfo } from "@/lib/journal-logic";
 import { tone } from "@/lib/palette";
 import { EntryCard, JournalHeader, WriteDayButton } from "../journal-ui";
-import { JournalTabs, WriteTodayButton } from "../journal-nav";
+import { JournalTabs, NewEntryButton } from "../journal-nav";
 import { JournalMonthNav } from "../month-nav";
 import { NavDim, PeriodSwipeMain } from "../../gastos/period-step";
 import { JCard } from "../cards";
@@ -72,7 +72,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/journal
 
   return (
     <>
-      <JournalHeader title="Calendario" back="/journal" wide tabs={<JournalTabs />} actions={<WriteTodayButton />} />
+      <JournalHeader title="Calendario" back="/journal" wide tabs={<JournalTabs />} actions={<NewEntryButton />} />
 
       <PeriodSwipeMain className="mx-auto grid max-w-3xl gap-4 px-4 pt-3 lg:max-w-6xl lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:px-10 lg:pt-8">
         <JCard icon="calendar" title="Calendario" meta="Tocá un día para leerlo" bodyClassName="gap-4! lg:px-7! lg:pb-7!">

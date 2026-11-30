@@ -7,7 +7,7 @@ import { getAllTags, getEntries, getEntry, getHome, getQuickStats } from "@/lib/
 import { formatLong } from "@/lib/dates";
 import { isMood, MEMORY_COOKIE, moodInfo, normalizeTag } from "@/lib/journal-logic";
 import { EntryCard, JournalHeader } from "./journal-ui";
-import { JournalTabs, WriteTodayButton } from "./journal-nav";
+import { JournalTabs, NewEntryButton } from "./journal-nav";
 import { EmptyJournal, HomeActions, MemoryCard } from "./home-parts";
 import { QuickStatsCard } from "./reader-panel";
 import { ReaderSlot } from "./reader-slot";
@@ -77,7 +77,7 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
           <>
             <HomeActions q={q} tag={tag} mood={mood ?? null} starred={starred} tags={tags} />
             <span className="ml-2">
-              <WriteTodayButton wroteToday={home.wroteToday} />
+              <NewEntryButton />
             </span>
           </>
         }

@@ -312,7 +312,7 @@ export function EmptyJournal() {
       <p className="max-w-[52ch] text-[15px] leading-relaxed text-muted">
         Una entrada por día alcanza. Contá qué pasó, cómo te sentiste y qué te quedó dando vueltas. Se guarda sola mientras escribís.
       </p>
-      <Button variant="accent" onClick={() => write()} disabled={pending}>
+      <Button variant="accent" onClick={() => write(undefined, true)} disabled={pending}>
         <PenNib size={16} weight="bold" /> Escribir la primera
       </Button>
     </TintedCard>
