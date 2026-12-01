@@ -96,13 +96,19 @@ export function useTick(value: number | string): { key: string; className?: stri
  * direcciones sin reacomodar la pantalla y la barra de abajo de la app quedaba cortada.
  * Uso: `const [keepRef, keepStyle, keepHeight] = useKeepHeight<HTMLDivElement>();` →
  * `keepHeight()` antes de cambiar, y `<div ref={keepRef} style={keepStyle}>`.
+ * Con `page`, el ref va en el contenedor de toda la página (no en la tarjeta, que quedaría
+ * con un espacio blanco abajo) y reserva solo lo justo para que siga pudiendo bajarse.
  */
-export function useKeepHeight<T extends HTMLElement>() {
+export function useKeepHeight<T extends HTMLElement>({ page = false } = {}) {
   const ref = useRef<T>(null);
   const [minHeight, setMinHeight] = useState<number | undefined>();
   const grab = () => {
     const h = ref.current?.offsetHeight;
-    if (h) setMinHeight((m) => Math.max(m ?? 0, h));
+    if (!h) return;
+    // 72 px: un poco más que la barra de direcciones de Chrome en Android (56).
+    const spare = page ? Math.max(0, document.documentElement.scrollHeight - window.innerHeight - 72) : 0;
+    const keep = Math.max(0, h - spare);
+    setMinHeight((m) => Math.max(m ?? 0, keep));
   };
   return [ref, minHeight ? { minHeight } : undefined, grab] as const;
 }

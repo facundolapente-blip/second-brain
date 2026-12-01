@@ -61,7 +61,7 @@ export function TodayView({
   // Otro día en la tira: la lista entra desde ese lado (al cargar, nada).
   const daySlide = useSlide(selected);
   // Un día con menos hábitos no achica la página (ver useKeepHeight).
-  const [keepRef, keepStyle, keepHeight] = useKeepHeight<HTMLDivElement>();
+  const [keepRef, keepStyle, keepHeight] = useKeepHeight<HTMLElement>({ page: true });
   const pick = (d: string) => {
     if (d === selected || d < days[0] || d > days[days.length - 1]) return;
     keepHeight();
@@ -108,7 +108,7 @@ export function TodayView({
         }
       />
 
-      <main className="mx-auto grid max-w-3xl gap-3.5 px-4 pt-1 lg:max-w-6xl lg:items-start lg:gap-6 lg:px-10 lg:pt-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <main ref={keepRef} style={keepStyle} className="mx-auto grid max-w-3xl content-start gap-3.5 px-4 pt-1 lg:max-w-6xl lg:items-start lg:gap-6 lg:px-10 lg:pt-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="grid min-w-0 gap-3.5 lg:gap-5">
           {/* El avance del día (va con el toque: es una cuenta chica) y la tira de días. */}
           <TintedCard
@@ -171,7 +171,7 @@ export function TodayView({
               </div>
             )}
             <div {...swipe} className="touch-pan-y">
-              <div key={selected} ref={keepRef} style={keepStyle} className={cx("px-3.5 lg:px-6", daySlide)}>
+              <div key={selected} className={cx("px-3.5 lg:px-6", daySlide)}>
                 {habits.length === 0 ? (
                   <EmptyState onCreate={() => form.current?.create()} />
                 ) : common.length === 0 ? (
