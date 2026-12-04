@@ -109,6 +109,7 @@ export function CustomReminders({
                 </button>
                 <Switch
                   id={`propio-${c.id}`}
+                  label={`Recordatorio «${c.title}»`}
                   checked={c.on && !past}
                   onChange={(v) => onChange(items.map((x) => (x.id === c.id ? { ...x, on: v, date: v && past ? null : x.date } : x)))}
                 />
