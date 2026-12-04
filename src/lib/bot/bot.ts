@@ -159,8 +159,20 @@ export async function handleBotMessage(raw: string, msgId: string | null = null)
  * "NO" → solo la saca de Notas. Devuelve null si el mensaje citado no es una nota o el
  * comando no aplica: entonces se trata como un mensaje común.
  */
-export async function handleReplyCommand(raw: string, quotedId: string): Promise<string | null> {
+/** Recibo que liga una respuesta del bot con el mensaje de Facu que contestaba. */
+export const BOT_REPLY_PREFIX = "wa-out-";
+
+/** Si el mensaje citado es una respuesta del bot, el id del mensaje de Facu que contestaba. */
+async function originOf(quotedId: string): Promise<string> {
+  const r = await prisma.actionReceipt.findUnique({ where: { id: `${BOT_REPLY_PREFIX}${quotedId.slice(0, 120)}` }, select: { result: true } });
+  const origin = (r?.result as { origin?: unknown } | null)?.origin;
+  return typeof origin === "string" && origin ? origin : quotedId;
+}
+
+export async function handleReplyCommand(raw: string, quoted: string): Promise<string | null> {
   const text = raw.trim();
+  // Responder a la respuesta del bot ("Guardado en Notas…") vale como responder al mensaje propio.
+  const quotedId = await originOf(quoted);
   const note = await prisma.note.findFirst({
     where: { externalId: quotedId.slice(0, 120) },
     select: { id: true, title: true, body: true, url: true, _count: { select: { attachments: true } } },

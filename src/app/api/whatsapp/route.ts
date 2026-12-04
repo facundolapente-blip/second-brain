@@ -1,7 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { handleBotMessage, handleReplyCommand } from "@/lib/bot/bot";
+import { BOT_REPLY_PREFIX, handleBotMessage, handleReplyCommand } from "@/lib/bot/bot";
 import { isSkipMessage, SKIP_REPLY } from "@/lib/bot/parse";
 import { saveMediaNote, saveTextNote, type IncomingMedia } from "@/lib/bot/notes";
 import { AUDIO_MAX, transcribe, transcriptionReady } from "@/lib/transcribe";
@@ -47,7 +47,12 @@ export async function GET(req: Request) {
   return new Response(null, { status: 403 });
 }
 
-async function send(to: string, text: string) {
+/**
+ * `origin` = id del mensaje de Facu al que se contesta: se anota qué respuesta del bot
+ * corresponde a qué mensaje, así responderle al bot con un comando ("JJ", "TT"…) mueve
+ * la nota de ese mensaje igual que responderle al propio (`handleReplyCommand`).
+ */
+async function send(to: string, text: string, origin?: string | null) {
   const token = process.env.WHATSAPP_TOKEN!;
   const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID!;
   const body = { messaging_product: "whatsapp", to, type: "text", text: { body: text.slice(0, 4000), preview_url: false } };
@@ -62,14 +67,20 @@ async function send(to: string, text: string) {
     signal: AbortSignal.timeout(10_000),
   })
     .then(async (r) => {
-      if (!r.ok) console.error("[whatsapp] Meta respondió", r.status, (await r.text()).slice(0, 300));
+      if (!r.ok) return console.error("[whatsapp] Meta respondió", r.status, (await r.text()).slice(0, 300));
+      if (!origin) return;
+      const out = ((await r.json().catch(() => null)) as { messages?: { id?: unknown }[] } | null)?.messages?.[0]?.id;
+      if (typeof out === "string" && out)
+        await prisma.actionReceipt
+          .create({ data: { id: `${BOT_REPLY_PREFIX}${out.slice(0, 120)}`, name: "whatsapp-respuesta", result: { origin } } })
+          .catch(() => {});
     })
     .catch((e) => console.error("[whatsapp] no se pudo responder:", e instanceof Error ? e.message : e));
 }
 
 /** Responde. En las pruebas locales la respuesta vuelve también en el cuerpo, para verla con curl. */
-async function reply(to: string, text: string) {
-  await send(to, text);
+async function reply(to: string, text: string, origin?: string | null) {
+  await send(to, text, origin);
   return isTestToken(process.env.WHATSAPP_TOKEN ?? "") ? Response.json({ reply: text }) : OK();
 }
 
@@ -216,5 +227,5 @@ export async function POST(req: Request) {
     console.error("[whatsapp]", e);
     answer = "Algo falló. Fijate en la app si quedó guardado antes de mandarlo de nuevo.";
   }
-  return reply(from, answer);
+  return reply(from, answer, msgId);
 }
