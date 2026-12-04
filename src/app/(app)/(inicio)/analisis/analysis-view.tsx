@@ -32,6 +32,7 @@ export function AnalysisView({
   corr,
   weeks,
   checkinDays,
+  top,
 }: {
   range: number;
   ranges: number[];
@@ -40,6 +41,8 @@ export function AnalysisView({
   corr: Corr[][];
   weeks: Week[];
   checkinDays: number;
+  /** Las cifras y tarjetas que antes estaban en Inicio (hoy, esta semana y este mes). */
+  top?: React.ReactNode;
 }) {
   // Otro rango: el contenido cambia con un fundido (no al cargar).
   const rangeSwap = useSwap(String(range));
@@ -64,6 +67,7 @@ export function AnalysisView({
         // En el celular el selector va debajo: al lado del título se cortaban el rótulo y el título.
         actions={<div className="hidden sm:block">{rangeSwitch}</div>}
       />
+      {top && <div className="mx-auto max-w-6xl px-4 pt-2 pb-4 lg:px-10 lg:pt-4">{top}</div>}
       <div className="mx-auto flex max-w-6xl px-4 pb-2 sm:hidden">{rangeSwitch}</div>
       <main key={range} {...nav.bodyProps} className={cx("mx-auto grid max-w-6xl grid-cols-1 gap-4 px-4 pt-2 pb-16 md:grid-cols-2 xl:grid-cols-12 lg:gap-5 lg:px-10 lg:pt-4", rangeSwap)}>
         <Card title="Lo que se ve en tus datos" icon={Lightbulb} meta={insights.length ? `${Math.min(8, insights.length)} ${insights.length === 1 ? "cruce" : "cruces"} · ${checkinDays} días con check-in` : `${checkinDays} días con check-in`} className="md:col-span-2 xl:col-span-12">

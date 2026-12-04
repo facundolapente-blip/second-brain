@@ -29,19 +29,16 @@ import {
   ClipboardText,
   CreditCard,
   Medal,
-  Note,
   NotePencil,
   Notebook,
   PiggyBank,
-  PlayCircle,
-  Plus,
   Trash,
   Wallet,
   WarningCircle,
   type Icon,
 } from "@phosphor-icons/react";
 import type { Dashboard } from "@/lib/dashboard";
-import { addDays, dayOfInstant, formatLong, formatMonth, formatShort as formatShortRaw, shiftMonth, weekday } from "@/lib/dates";
+import { addDays, formatLong, formatMonth, formatShort as formatShortRaw, shiftMonth, weekday } from "@/lib/dates";
 import { greeting } from "@/lib/journal-logic";
 import { FinanceIcon } from "@/lib/finance-icons";
 import { tone } from "@/lib/palette";
@@ -61,9 +58,6 @@ import { StatTile, TintedCard } from "@/components/tinted-card";
 import { CheckinCard } from "./checkin-card";
 import { QuickAdd } from "../gastos/quick-add";
 import { CategoryTag, PriorityTag } from "../plan/plan-ui";
-import { noteDomain, noteHeading, relativeDay, sectionOf, type NoteDTO } from "@/lib/notes-logic";
-
-export type NotesSummary = { latest: NoteDTO[]; laterVideos: number };
 
 const WD = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
@@ -134,26 +128,44 @@ function progressStore(initial: Progress): ProgressStore {
   };
 }
 
+/**
+ * Las cinco cifras, Tu semana, Gastos del mes y Constancia. Salieron de Inicio el
+ * 2026-12-04 (pedido de Facu) y viven en Análisis, con el mismo diseño.
+ */
+export function DashboardBlocks({ d, reserve }: { d: Dashboard; reserve: ReserveSummary }) {
+  const prevName = monthName(shiftMonth(d.gastos.month, -1));
+  const delta = d.gastos.spentPrevSame ? (d.gastos.spentMonth - d.gastos.spentPrevSame) / d.gastos.spentPrevSame : null;
+  const [habitProgress] = useState(() => progressStore({ done: d.habits.doneToday, total: d.habits.dueToday }));
+  return (
+    <div className="ini-bento grid grid-cols-1 gap-3.5 lg:grid-cols-12 lg:gap-5">
+      <section aria-label="Resumen de hoy" className="grid grid-cols-2 gap-2.5 lg:col-span-12 lg:grid-cols-6 lg:gap-4 xl:grid-cols-5">
+        <HabitStat d={d} store={habitProgress} />
+        <JournalStat d={d} />
+        <GastosStat d={d} delta={delta} prevName={prevName} />
+        <PlanStat d={d} />
+        <ReserveStat reserve={reserve} prevName={prevName} month={d.gastos.month} />
+      </section>
+      <WeekMix d={d} />
+      <GastosCard d={d} delta={delta} prevName={prevName} />
+      <Constancia d={d} />
+    </div>
+  );
+}
+
 export function InicioView({
   d,
   notes,
-  reserve,
-  latestNotes,
   memento,
   wheelDue,
   ritual,
 }: {
   d: Dashboard;
   notes: ValueNote[];
-  reserve: ReserveSummary;
-  latestNotes: NotesSummary;
   memento: MementoConfig | null;
   /** Ya pasaron 9 meses de la última Rueda de la vida (null si no toca). */
   wheelDue: { last: string; next: string } | null;
   ritual: RitualData;
 }) {
-  const prevName = monthName(shiftMonth(d.gastos.month, -1));
-  const delta = d.gastos.spentPrevSame ? (d.gastos.spentMonth - d.gastos.spentPrevSame) / d.gastos.spentPrevSame : null;
   const [habitProgress] = useState(() => progressStore({ done: d.habits.doneToday, total: d.habits.dueToday }));
 
   const title = `${d.hour >= NIGHT_HOUR ? "Buenas noches" : greeting(d.hour)}, Facu`;
@@ -225,22 +237,6 @@ export function InicioView({
           }
         />
 
-        {/* Fila 2: las cinco cifras. */}
-        <section aria-label="Resumen" className="grid grid-cols-2 gap-2.5 max-lg:order-10 lg:col-span-12 lg:grid-cols-6 lg:gap-4 xl:grid-cols-5">
-          <HabitStat d={d} store={habitProgress} />
-          <JournalStat d={d} />
-          <GastosStat d={d} delta={delta} prevName={prevName} />
-          <PlanStat d={d} />
-          <ReserveStat reserve={reserve} prevName={prevName} month={d.gastos.month} />
-        </section>
-
-        {/* Notas (7) junto a Tu semana (5). En `lg` (1024–1279), a lo ancho. */}
-        <NotesCard s={latestNotes} today={d.today} />
-        <WeekMix d={d} />
-
-        <GastosCard d={d} delta={delta} prevName={prevName} />
-        {/* Constancia a lo ancho. */}
-        <Constancia d={d} />
       </main>
     </>
   );
@@ -1045,7 +1041,7 @@ function WeekMix({ d }: { d: Dashboard }) {
       title="Tu semana"
       meta={rangeLabel(d.week[0].date, d.week[d.week.length - 1].date)}
       action={{ href: "/semana", label: "Revisión" }}
-      className="max-lg:order-10 lg:col-span-12 xl:col-span-5"
+      className="lg:col-span-12"
     >
       <div className="-mx-1 overflow-x-auto">
         <table className="w-full min-w-[18rem] table-fixed border-separate border-spacing-y-1 text-center">
@@ -1132,7 +1128,7 @@ function GastosCard({ d, delta, prevName }: { d: Dashboard; delta: number | null
       title="Gastos del mes"
       meta={`${monthCap} · ${g.hasWork ? "cuentas personales, " : ""}en pesos`}
       action={{ href: "/gastos/informes", label: "Informes" }}
-      className="ini-gastos max-lg:order-7 lg:col-span-12"
+      className="ini-gastos lg:col-span-12"
       bodyClassName="ini-gastos-body"
     >
       <div>
@@ -1453,67 +1449,6 @@ function JournalNum({ value, label }: { value: number; label: string }) {
 
 // ─── Notas: las últimas y los videos para ver ───────────────────────────────
 
-function NotesCard({ s, today }: { s: NotesSummary; today: string }) {
-  return (
-    <TintedCard
-      tone="notas"
-      icon={Note}
-      title="Notas"
-      meta={`${s.laterVideos} ${s.laterVideos === 1 ? "video" : "videos"} para ver`}
-      action={{ href: "/notas", label: "Ver todas" }}
-      className="max-lg:order-9 lg:col-span-12 xl:col-span-7"
-      bodyClassName="gap-2.5!"
-    >
-      <Link
-        href="/notas?seccion=videos&ver=despues"
-        className="press flex items-center gap-3 rounded-2xl px-4 py-3 transition-[filter] hover:brightness-[0.98]"
-        style={{ background: "var(--p-red-bg)" }}
-      >
-        <span style={tone("red")} className="chip-solid inline-flex size-9 shrink-0 items-center justify-center rounded-xl">
-          <PlayCircle size={19} weight="fill" aria-hidden />
-        </span>
-        <span className="grid gap-0.5">
-          <span className="figure text-[26px] leading-none font-[750]">{s.laterVideos}</span>
-          <span className="text-[12.5px] text-fg/80">{s.laterVideos === 1 ? "video para ver" : "videos para ver"}</span>
-        </span>
-      </Link>
-      {s.latest.length ? (
-        // Desde xl la tarjeta se estira hasta el alto de Tu semana: la lista llena ese
-        // lugar con las notas que entran enteras (filas fijas de 56 px; las que no entran van a
-        // filas de alto 0 y no se ven). Más angosto, las 3 últimas.
-        <ul className="grid gap-0.5 xl:min-h-0 xl:flex-1 xl:basis-0 xl:auto-rows-[0px] xl:grid-rows-[repeat(auto-fill,56px)] xl:overflow-hidden">
-          {s.latest.map((n, i) => {
-            const sec = sectionOf(n.section);
-            return (
-              <li key={n.id} className={cx("min-w-0 xl:overflow-hidden", i >= 3 && "max-xl:hidden")}>
-                <Link href={`/notas?seccion=${sec.id}`} className="tap-tint flex min-w-0 items-center gap-3 rounded-xl px-1 py-2 hover:bg-surface-2">
-                  <span style={tone(sec.color)} className="chip-solid inline-flex size-8 shrink-0 items-center justify-center rounded-lg">
-                    <sec.icon size={16} weight="fill" aria-hidden />
-                  </span>
-                  <span className="grid min-w-0 gap-0.5">
-                    <span className="truncate text-[14px] font-medium">{noteHeading(n)}</span>
-                    <span className="truncate text-[12px] text-muted">
-                      {n.url ? `${noteDomain(n.url)} · ` : ""}
-                      {relativeDay(dayOfInstant(new Date(n.createdAt)), today)}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <Link
-          href="/notas?nuevo=1"
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line-strong px-4 text-[14px] text-fg transition-colors hover:bg-surface-2"
-        >
-          <Plus size={15} weight="bold" aria-hidden /> Guardar la primera nota
-        </Link>
-      )}
-    </TintedCard>
-  );
-}
-
 // ─── Constancia: hábitos y journal, últimas semanas ─────────────────────────
 
 const RAMP_STEPS = [0, 22, 45, 70, 100];
@@ -1537,7 +1472,7 @@ function Constancia({ d }: { d: Dashboard }) {
       icon={CalendarCheck}
       title="Constancia"
       meta={`Últimas ${weeks} semanas · cada cuadrito es un día`}
-      className="max-lg:order-11 lg:col-span-12"
+      className="lg:col-span-12"
     >
       <div className="grid gap-6 sm:grid-cols-2 sm:gap-7">
         <Heat
