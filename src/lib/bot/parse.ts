@@ -515,6 +515,9 @@ export function quotedNoteText(n: { title: string | null; body: string; url: str
 
 /** "borrar" (o "NO") respondiendo a un mensaje: sacarlo de Notas. */
 export function isDeleteReply(text: string): boolean {
-  const t = text.trim().replace(/[.!]+$/, "");
-  return t === "NO" || /^(borrar|borra|borralo|eliminar|eliminalo)$/i.test(t);
+  // Respondiendo a un mensaje propio: "borrar", "Borrá", "borralo", "borrar esto",
+  // "eliminar eso", "sacalo de notas"… Solo una orden corta: un texto largo se guarda.
+  const t = text.trim().replace(/[\s.!🗑️❌]+$/u, "").normalize("NFD").replace(/[̀-ͯ]/g, "");
+  if (t === "NO") return true;
+  return /^(borr(ar|a|alo|ala)|elimin(ar|a|alo|ala)|sac(ar|a|alo|ala))( (esto|eso|esta|esa|nota|la nota|de notas))?$/i.test(t);
 }

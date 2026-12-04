@@ -199,7 +199,12 @@ describe("responder a un mensaje con un comando", () => {
     expect(isDeleteReply("NO")).toBe(true);
     expect(isDeleteReply("no")).toBe(false);
     expect(isDeleteReply("No")).toBe(false);
-    expect(isDeleteReply("borrar esto")).toBe(false);
+    expect(isDeleteReply("borrar esto")).toBe(true);
+    expect(isDeleteReply("Borrá")).toBe(true);
+    expect(isDeleteReply("eliminar eso!")).toBe(true);
+    expect(isDeleteReply("sacalo de notas")).toBe(true);
+    expect(isDeleteReply("borrar el viernes la reunión")).toBe(false);
+    expect(isDeleteReply("borrador del mail")).toBe(false);
   });
 });
 
