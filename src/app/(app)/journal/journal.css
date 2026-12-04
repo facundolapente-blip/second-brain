@@ -39,3 +39,25 @@
     z-index: 10;
   }
 }
+
+/* Formato del texto (negrita, subrayado, resaltado; `journal-format.ts`). */
+:root {
+  --jr-hl-amarillo: #fde68a;
+  --jr-hl-verde: #bbf7c4;
+  --jr-hl-celeste: #bfe3fb;
+  --jr-hl-rosa: #fbcfe8;
+}
+:root[data-theme="oscuro"] {
+  --jr-hl-amarillo: #6b5200;
+  --jr-hl-verde: #1f5a32;
+  --jr-hl-celeste: #1d4c70;
+  --jr-hl-rosa: #6b2450;
+}
+.jr-rich b { font-weight: 700; }
+.jr-rich u { text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.jr-rich mark, .jr-swatch { color: inherit; border-radius: 3px; padding: 0 0.08em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+[data-hl="amarillo"] { background: var(--jr-hl-amarillo); }
+[data-hl="verde"] { background: var(--jr-hl-verde); }
+[data-hl="celeste"] { background: var(--jr-hl-celeste); }
+[data-hl="rosa"] { background: var(--jr-hl-rosa); }
+.jr-rich[contenteditable]:empty::before { content: attr(data-placeholder); color: var(--faint); pointer-events: none; }

@@ -11,6 +11,7 @@ import { formatLong } from "@/lib/dates";
 import { moodInfo, wordCount } from "@/lib/journal-logic";
 import type { EntryCardDTO, EntryDTO } from "@/lib/journal";
 import { MoodBadge, StarToggle } from "./journal-ui";
+import { parseFormat } from "@/lib/journal-format";
 
 const nf = new Intl.NumberFormat("es-UY");
 const EVENT = "sb:journal-ver";
@@ -147,24 +148,17 @@ function EntryPreview({ entry, closeHref, onClose }: { entry: EntryCardDTO; clos
 /** La entrada entera, con medida de lectura cómoda. Para escribir se abre el editor. */
 export function EntryReader({ entry, closeHref, onClose }: { entry: EntryDTO; closeHref: string; onClose?: () => void }) {
   const words = wordCount(entry.body) + wordCount(entry.title ?? "");
-  const paragraphs = entry.body
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);
+  const text = entry.body.trim();
 
   return (
     <ReaderCard id={entry.id} date={entry.date} title={entry.title} words={words} starred={entry.starred} closeHref={closeHref} onClose={onClose ?? (() => {})}>
           <Heading title={entry.title} date={entry.date} mood={entry.mood} />
 
-          {paragraphs.length === 0 ? (
+          {!text ? (
             <p className="text-[16px] text-muted">Esta entrada no tiene texto.</p>
           ) : (
-            <div className="prose-serif grid gap-4 text-[17.5px] leading-[1.75] text-fg/90">
-              {paragraphs.map((p, i) => (
-                <p key={i} className="whitespace-pre-line">
-                  {p}
-                </p>
-              ))}
+            <div className="jr-rich prose-serif text-[17.5px] leading-[1.75] whitespace-pre-line text-fg/90">
+              <FormattedText body={text} />
             </div>
           )}
 
@@ -185,5 +179,20 @@ export function EntryReader({ entry, closeHref, onClose }: { entry: EntryDTO; cl
             </ul>
           )}
     </ReaderCard>
+  );
+}
+
+/** El texto con su formato (negrita, subrayado, resaltado), solo para leer. */
+function FormattedText({ body }: { body: string }) {
+  return (
+    <>
+      {parseFormat(body).map(({ text, style }, i) => {
+        let node: React.ReactNode = text;
+        if (style.u) node = <u>{node}</u>;
+        if (style.b) node = <b>{node}</b>;
+        if (style.hl) node = <mark data-hl={style.hl}>{node}</mark>;
+        return <span key={i}>{node}</span>;
+      })}
+    </>
   );
 }

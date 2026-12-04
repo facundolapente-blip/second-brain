@@ -17,6 +17,7 @@ import type { EntryDTO } from "@/lib/journal";
 import { tone } from "@/lib/palette";
 import { MoodIcon, StarToggle, useWrite } from "../journal-ui";
 import { journalReturn } from "../journal-nav";
+import { RichBody } from "./rich-body";
 
 type Status = "idle" | "pending" | "saving" | "saved" | "local" | "error";
 
@@ -128,7 +129,7 @@ export function Editor({ entry, allTags, today }: { entry: EntryDTO; allTags: st
   });
   const moreSheet = useRef<SheetHandle>(null);
   const confirmSheet = useRef<SheetHandle>(null);
-  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const [leaving, startLeaving] = useSafeTransition();
   const [deleting, startDelete] = useSafeTransition();
   const { write } = useWrite();
@@ -287,16 +288,16 @@ export function Editor({ entry, allTags, today }: { entry: EntryDTO; allTags: st
             aria-label="Título"
             className="display autogrow w-full resize-none bg-transparent text-[32px] leading-[1.12] text-wrap outline-none! placeholder:text-faint lg:text-[40px]"
           />
-          <textarea spellCheck lang="es"
+          <RichBody
             ref={bodyRef}
             value={body}
-            onChange={(e) => {
-              setBody(e.target.value);
-              update({ body: e.target.value });
+            onChange={(v) => {
+              setBody(v);
+              update({ body: v });
             }}
             placeholder="Contá cómo estuvo tu día."
-            aria-label="Texto de la entrada"
-            className="prose-serif autogrow min-h-[50dvh] w-full resize-none bg-transparent text-[19px] leading-[1.75] text-wrap! text-fg outline-none! placeholder:text-faint lg:text-[21px]"
+            label="Texto de la entrada"
+            className="jr-rich prose-serif min-h-[50dvh] w-full bg-transparent text-[19px] leading-[1.75] whitespace-pre-wrap text-wrap! text-fg outline-none! lg:text-[21px]"
           />
         </div>
 

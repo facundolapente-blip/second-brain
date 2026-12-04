@@ -1,3 +1,5 @@
+import { stripFormat } from "./journal-format";
+
 /**
  * Reglas puras del journal (sirven en servidor y cliente): ánimos, extractos,
  * conteo de palabras y racha de días escribiendo.
@@ -60,7 +62,7 @@ export function wordCount(text: string): number {
 
 /** Primeras líneas del texto en una sola línea, cortado en una palabra. */
 export function excerpt(body: string, max = 280): string {
-  const flat = body.replace(/\s+/g, " ").trim();
+  const flat = stripFormat(body).replace(/\s+/g, " ").trim();
   if (flat.length <= max) return flat;
   const cut = flat.slice(0, max);
   const sp = cut.lastIndexOf(" ");

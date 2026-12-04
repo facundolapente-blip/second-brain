@@ -40,9 +40,10 @@ type FormItem = Exclude<ContextMenuItem, { onSelect: () => void }>;
 type Open = { x: number; y: number; title?: string; items: ContextMenuItem[]; key: number };
 const EVENT = "sb:menu-contextual";
 
-export function showContextMenu(e: React.MouseEvent, items: ContextMenuItem[], title?: string) {
-  // Dentro de un campo de texto, el menú del navegador (copiar, pegar).
-  if ((e.target as HTMLElement).closest("input, textarea, [contenteditable=true]")) return;
+export function showContextMenu(e: React.MouseEvent, items: ContextMenuItem[], title?: string, opts?: { inField?: boolean }) {
+  // Dentro de un campo de texto, el menú del navegador (copiar, pegar); `inField` lo
+  // abre igual (formato del journal con texto elegido).
+  if (!opts?.inField && (e.target as HTMLElement).closest("input, textarea, [contenteditable=true]")) return;
   e.preventDefault();
   e.stopPropagation();
   const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
