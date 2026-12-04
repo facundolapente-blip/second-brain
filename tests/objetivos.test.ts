@@ -247,6 +247,7 @@ describe("boardTasks (tablero de tareas)", () => {
     subtasks: [],
     repeat: null,
     repeatEvery: 1,
+    weeklyReset: false,
     order: 0,
     doneAt: null,
     ...over,

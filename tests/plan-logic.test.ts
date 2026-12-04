@@ -158,6 +158,7 @@ describe("vistas de tareas (applyTaskView)", () => {
     subtasks: [],
     repeat: null,
     repeatEvery: 1,
+    weeklyReset: false,
     order: n,
     doneAt: null,
     ...over,

@@ -184,6 +184,8 @@ export type TaskDTO = {
   /** Se repite al terminarla: daily | weekly | monthly. */
   repeat: "daily" | "weekly" | "monthly" | null;
   repeatEvery: number;
+  /** Vuelve a Sin empezar cada lunes (la misma tarea, no una copia). */
+  weeklyReset: boolean;
   /** Orden arrastrado a mano. */
   order: number;
   /** Cuándo se terminó (ISO), solo las terminadas. */
@@ -229,7 +231,8 @@ export function nextRepeatDate(base: string, repeat: string, every: number, toda
  * Al terminar una tarea que se repite se crea sola la próxima (con el mismo nombre): el aviso
  * lo dice, si no parecía duplicada (le pasó a Facu con "Caso Estrategia", 2026-10-27).
  */
-export function repeatNotice(t: Pick<TaskDTO, "title" | "repeat" | "repeatEvery" | "deadline">): string | null {
+export function repeatNotice(t: Pick<TaskDTO, "title" | "repeat" | "repeatEvery" | "deadline"> & { weeklyReset?: boolean }): string | null {
+  if (t.weeklyReset) return `"${t.title}" terminada esta semana. El lunes vuelve a Sin empezar`;
   const rep = repeatLabel(t.repeat, t.repeatEvery);
   if (!t.repeat || !rep) return null;
   const today = todayISO();
@@ -768,6 +771,7 @@ export function taskFromForm(fd: FormLike, base: TaskDTO | null, id: string, now
     links,
     repeat: repeat === "daily" || repeat === "weekly" || repeat === "monthly" ? repeat : null,
     repeatEvery: Number.isFinite(every) ? Math.max(1, Math.min(60, every)) : 1,
+    weeklyReset: fd.get("weeklyReset") === "on",
     subtasks,
     progress: subtasks.length ? subtasks.filter((s) => s.done).length : (base?.progress ?? null),
     goal: subtasks.length ? subtasks.length : (base?.goal ?? null),

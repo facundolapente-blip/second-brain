@@ -91,7 +91,31 @@ export async function getMonth(month: string) {
   return { month, days, blocks: rows.map(blockDTO), today: todayISO() };
 }
 
+/** Lunes 00:00 de esta semana en Montevideo (UTC−3, sin horario de verano). */
+function mondayStart(today: string): Date {
+  return new Date(`${startOfWeek(today)}T03:00:00Z`);
+}
+
+/**
+ * Las tareas de todas las semanas que se terminaron antes de este lunes vuelven a
+ * Sin empezar, con los pasos sin tildar (pedido de Facu, 2026-12-04: "Buscar trabajo").
+ */
+export async function resetWeeklyTasks(today = todayISO()) {
+  const old = await prisma.planTask.findMany({
+    where: { weeklyReset: true, status: "done", OR: [{ completedAt: { lt: mondayStart(today) } }, { completedAt: null }] },
+    select: { id: true, goal: true },
+  });
+  if (!old.length) return;
+  const ids = old.map((t) => t.id);
+  await prisma.$transaction([
+    prisma.planSubtask.updateMany({ where: { taskId: { in: ids } }, data: { done: false } }),
+    prisma.planTask.updateMany({ where: { id: { in: ids }, goal: { not: null } }, data: { status: "todo", completedAt: null, progress: 0 } }),
+    prisma.planTask.updateMany({ where: { id: { in: ids }, goal: null }, data: { status: "todo", completedAt: null } }),
+  ]);
+}
+
 export async function getTasks(): Promise<TaskDTO[]> {
+  await resetWeeklyTasks();
   const rows = await prisma.planTask.findMany({
     include: { _count: { select: { blocks: true } }, subtasks: { orderBy: [{ order: "asc" }] } },
     orderBy: [{ createdAt: "asc" }],
@@ -112,6 +136,7 @@ export async function getTasks(): Promise<TaskDTO[]> {
     subtasks: t.subtasks.map((s) => ({ id: s.id, title: s.title, done: s.done })),
     repeat: t.repeat === "daily" || t.repeat === "weekly" || t.repeat === "monthly" ? t.repeat : null,
     repeatEvery: t.repeatEvery,
+    weeklyReset: t.weeklyReset,
     order: t.order,
     // Cuándo se terminó (las viejas sin la fecha, la última vez que se tocó).
     doneAt: t.status === "done" ? (t.completedAt ?? t.updatedAt).toISOString() : null,

@@ -355,6 +355,7 @@ export async function saveTask(_prev: ActionResult | null, fd: FormData): Promis
     links: parseTaskLinks(jsonOrEmpty(String(fd.get("links") ?? "[]"))),
     repeat: ["daily", "weekly", "monthly"].includes(texto(fd, "repeat")) ? texto(fd, "repeat") : null,
     repeatEvery: entero(fd, "repeatEvery", 1, 60) ?? 1,
+    weeklyReset: fd.get("weeklyReset") === "on",
   };
   if (id) {
     const before = await prisma.planTask.findUnique({ where: { id }, select: { status: true } });
@@ -530,6 +531,7 @@ export async function duplicateTask(id: string, clientId?: string) {
       links: parseTaskLinks(t.links),
       repeat: t.repeat,
       repeatEvery: t.repeatEvery,
+      weeklyReset: t.weeklyReset,
       order: t.order + 1,
       subtasks: { create: t.subtasks.map((s) => ({ title: s.title, order: s.order })) },
     },
@@ -700,7 +702,8 @@ async function readMonthDays(): Promise<Record<string, number>> {
 /** Al terminar una tarea que se repite aparece la siguiente (con los pasos sin tildar). */
 async function spawnNext(id: string) {
   const t = await prisma.planTask.findUnique({ where: { id }, include: { subtasks: { orderBy: { order: "asc" } } } });
-  if (!t?.repeat) return;
+  // Una tarea de todas las semanas no se copia: vuelve a empezar el lunes (resetWeeklyTasks).
+  if (!t?.repeat || t.weeklyReset) return;
   const today = todayISO();
   const base = t.deadline ? fromDbDate(t.deadline) : today;
   // Mensual: el día original de la serie (si la fecha no se cambió a mano), no el de

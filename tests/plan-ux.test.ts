@@ -96,6 +96,7 @@ describe("taskFromForm", () => {
     subtasks: [{ id: "s1", title: "Paso", done: true }],
     repeat: null,
     repeatEvery: 1,
+    weeklyReset: false,
     order: 3,
     doneAt: null,
   };

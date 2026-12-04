@@ -567,6 +567,8 @@ model PlanTask {
   /// Tarea que se repite: al terminarla aparece la siguiente (daily | weekly | monthly).
   repeat      String?
   repeatEvery Int           @default(1)
+  /// Tarea de todas las semanas: terminada queda así hasta el lunes y ahí vuelve a Sin empezar (pasos sin tildar).
+  weeklyReset Boolean       @default(false)
   source      String?
   externalId  String?
   createdAt   DateTime      @default(now())

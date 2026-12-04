@@ -166,6 +166,14 @@ function TaskForm({
         </Field>
       )}
 
+      <label className="flex min-h-11 items-start gap-3 text-sm">
+        <input type="checkbox" name="weeklyReset" defaultChecked={task?.weeklyReset} className="mt-0.5 size-5 shrink-0 accent-[var(--accent)]" />
+        <span className="grid gap-0.5">
+          <span className="font-medium">Tarea de todas las semanas</span>
+          <span className="text-[13px] leading-snug text-muted">Al terminarla queda terminada hasta el lunes; ahí vuelve a Sin empezar con los pasos sin tildar.</span>
+        </span>
+      </label>
+
       <label className="flex min-h-11 items-center gap-3 text-sm">
         <input type="checkbox" name="scheduled" defaultChecked={task?.scheduled} className="size-5 accent-[var(--accent)]" />
         Agendada (ya tiene lugar en la semana)
