@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Eraser, Highlighter, TextB, TextUnderline } from "@phosphor-icons/react";
 import { showContextMenu, type ContextMenuItem } from "@/components/context-menu";
 import { formatRange, formatToHtml, HIGHLIGHTS, serializeRuns, type FormatOp, type HighlightId, type Run, type Style } from "@/lib/journal-format";
@@ -86,7 +86,55 @@ export function RichBody({
     return () => root.removeEventListener("beforeinput", onBefore);
   }, []);
 
+  // Celular: con texto elegido aparece una barrita abajo (pegada al teclado) con el formato.
+  const [bar, setBar] = useState<{ start: number; end: number; bottom: number } | null>(null);
+  useEffect(() => {
+    if (window.matchMedia("(pointer: fine)").matches) return;
+    const update = () => {
+      const root = el.current;
+      const sel = window.getSelection();
+      if (!root || !sel || sel.isCollapsed || !sel.rangeCount || !root.contains(sel.anchorNode) || !root.contains(sel.focusNode)) return setBar(null);
+      const [start, end] = selectionOffsets(root, sel);
+      const vv = window.visualViewport;
+      const bottom = vv ? Math.max(0, window.innerHeight - (vv.offsetTop + vv.height)) : 0;
+      setBar(start === end ? null : { start, end, bottom });
+    };
+    document.addEventListener("selectionchange", update);
+    window.visualViewport?.addEventListener("resize", update);
+    return () => {
+      document.removeEventListener("selectionchange", update);
+      window.visualViewport?.removeEventListener("resize", update);
+    };
+  }, []);
+  const barButton = (label: string, icon: React.ReactNode, op: FormatOp) => (
+    <button
+      key={label}
+      type="button"
+      aria-label={label}
+      // Sin robar el foco: lo elegido sigue elegido.
+      onPointerDown={(e) => e.preventDefault()}
+      onClick={() => bar && apply(op, bar.start, bar.end)}
+      className="press inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg hover:bg-surface-2"
+    >
+      {icon}
+    </button>
+  );
+
   return (
+    <>
+    {bar && (
+      <div
+        role="toolbar"
+        aria-label="Formato del texto"
+        style={{ bottom: bar.bottom + 8 }}
+        className="fixed inset-x-3 z-40 mx-auto flex max-w-md items-center justify-between gap-0.5 rounded-full border border-line bg-surface px-1.5 py-1 shadow-[var(--card-shadow)]"
+      >
+        {barButton("Negrita", <TextB size={19} weight="bold" />, { kind: "b" })}
+        {barButton("Subrayado", <TextUnderline size={19} />, { kind: "u" })}
+        {HIGHLIGHTS.map((h) => barButton(`Resaltar en ${h.label.toLowerCase()}`, <Swatch id={h.id} />, { kind: "hl", color: h.id }))}
+        {barButton("Sacar todo el formato", <Eraser size={19} />, { kind: "clear" })}
+      </div>
+    )}
     <div
       ref={(node) => {
         el.current = node;
@@ -117,6 +165,7 @@ export function RichBody({
       }}
       onContextMenu={onContextMenu}
     />
+    </>
   );
 }
 

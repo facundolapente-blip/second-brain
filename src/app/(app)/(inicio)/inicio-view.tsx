@@ -1,7 +1,7 @@
 "use client";
 
 import { notifyBlockItem } from "@/components/notify-menu";
-import { useSafeTransition } from "@/components/safe-action";
+import { quiet, useSafeTransition } from "@/components/safe-action";
 import { QuoteCard } from "./quote-card";
 import { MementoCard } from "./memento-card";
 import { RitualRow } from "./ritual-row";
@@ -23,6 +23,7 @@ import {
   ArrowUpRight,
   CalendarBlank,
   CalendarCheck,
+  Flag,
   ChartLineUp,
   ChartPolar,
   Check,
@@ -45,6 +46,7 @@ import { tone } from "@/lib/palette";
 import { dec1, money, moneyCents, shortNumber } from "@/lib/format";
 import { daysLeftLabel, isFreeBlock, timeRange } from "@/lib/plan-logic";
 import { deleteBlock, rescheduleBlock, setBlockDone } from "@/lib/offline/plan";
+import { saveRitual } from "@/lib/offline/ritual";
 import { showContextMenu } from "@/components/context-menu";
 import { notifyDeleted, notifyInfo } from "@/components/undo-toast";
 import { haptic } from "@/components/haptics";
@@ -206,7 +208,6 @@ export function InicioView({
         <RitualRow
           key={`ritual-${d.today}`}
           d={d}
-          data={ritual}
           checkin={
             // key: al cambiar de día (el Shell refresca sin desmontar) arranca de nuevo con
             // las fechas nuevas; lo pendiente se manda al desmontar, con su fecha vieja.
@@ -219,7 +220,7 @@ export function InicioView({
               night={d.checkin.night}
             />
           }
-          plan={<PlanToday d={d} />}
+          plan={<PlanToday d={d} priorityId={ritual.ritual?.frogBlockId ?? null} />}
           habits={<HabitsToday d={d} store={habitProgress} />}
           aside={
             <>
@@ -724,8 +725,24 @@ type PlanBlock = Dashboard["plan"]["today"][number];
 
 type PlanPatch = { id: string; remove?: boolean } & Partial<Pick<PlanBlock, "done" | "startTime" | "endTime">>;
 
-function PlanToday({ d }: { d: Dashboard }) {
+/** La prioridad propuesta: el bloque sin hacer de más prioridad (a igual prioridad, el más temprano). */
+function proposePriority(blocks: PlanBlock[]): PlanBlock | null {
+  const open = blocks.filter((b) => !isFreeBlock(b) && !b.done);
+  open.sort((a, b) => b.priority - a.priority || (a.startTime ?? "99").localeCompare(b.startTime ?? "99"));
+  return open[0] ?? null;
+}
+
+function PlanToday({ d, priorityId: savedPriority }: { d: Dashboard; priorityId: string | null }) {
   const router = useRouter();
+  // La prioridad de hoy es uno de los bloques (antes, la tarjeta "Tarea prioritaria").
+  const [priorityId, setPriorityId] = useState(savedPriority);
+  const [askOther, setAskOther] = useState(false);
+  const choose = (b: PlanBlock | null) => {
+    setPriorityId(b?.id ?? null);
+    setAskOther(false);
+    haptic("select");
+    quiet(saveRitual(d.today, b ? { frogBlockId: b.id, frogTaskId: null, frogTitle: b.title } : { frogBlockId: null, frogTaskId: null, frogTitle: null }));
+  };
   const [blocks, patch] = useOptimistic(d.plan.today, (cur: PlanBlock[], { id, remove, ...u }: PlanPatch) =>
     remove ? cur.filter((b) => b.id !== id) : cur.map((b) => (b.id === id ? { ...b, ...u } : b)),
   );
@@ -757,6 +774,13 @@ function PlanToday({ d }: { d: Dashboard }) {
           icon: <CalendarBlank size={15} />,
           schedule: { date: b.date, start: b.startTime, end: b.endTime, onSave: (date, s, en) => moveTo(b, date, s, en) },
         },
+        ...(!isFreeBlock(b)
+          ? [
+              priorityId === b.id
+                ? { label: "Sacar de prioridad", icon: <Flag size={15} />, onSelect: () => choose(null) }
+                : { label: "Prioridad de hoy", icon: <Flag size={15} weight="fill" />, onSelect: () => choose(b) },
+            ]
+          : []),
         ...(!b.done ? [notifyBlockItem(b)] : []),
         { label: "Ver en el Plan", icon: <CalendarCheck size={15} />, onSelect: () => router.push(`/plan?semana=${b.date}`) },
         {
@@ -829,9 +853,70 @@ function PlanToday({ d }: { d: Dashboard }) {
       className="lg:flex-1"
       bodyClassName="@container"
     >
+      {(() => {
+        const chosen = blocks.find((b) => b.id === priorityId) ?? null;
+        const proposal = chosen ? null : proposePriority(blocks);
+        const shown = chosen ?? proposal;
+        if (!shown) return null;
+        const range = timeRange(shown);
+        return (
+          <div
+            className={cx(
+              "grid gap-2.5 rounded-2xl p-3.5",
+              chosen ? "bg-[var(--head-bg)]" : "border-[1.5px] border-dashed border-[color-mix(in_oklab,var(--c-plan)_55%,transparent)]",
+            )}
+          >
+            <p className="kicker flex items-center gap-1.5 text-[var(--head-fg)]!">
+              <Flag size={13} weight="fill" aria-hidden />
+              {chosen ? (chosen.done ? "Prioridad de hoy · hecha" : "Prioridad de hoy") : "¿Tu prioridad de hoy?"}
+            </p>
+            <div className="flex items-center gap-3">
+              <span className="min-w-0 flex-1">
+                <span className={cx("block text-[16px] leading-snug font-semibold", chosen?.done && "text-muted line-through decoration-faint")}>{shown.title}</span>
+                <span className="flex items-center gap-1.5 text-[12.5px] text-fg/75">
+                  <span className="tabular">{range ?? shown.startTime ?? "Todo el día"}</span>
+                  <CategoryTag category={shown.category} />
+                </span>
+              </span>
+              {chosen && (
+                <button
+                  type="button"
+                  aria-pressed={chosen.done}
+                  onClick={() => {
+                    if (!chosen.done) haptic("complete");
+                    setTappedBlock(chosen.id);
+                    start(async () => {
+                      setDone({ id: chosen.id, done: !chosen.done });
+                      await setBlockDone(chosen.id, !chosen.done);
+                    });
+                  }}
+                  className={cx(
+                    "press inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-medium",
+                    chosen.done ? "bg-[var(--c-plan)] text-white" : "bg-ink text-on-ink",
+                  )}
+                >
+                  <Check size={15} weight="bold" aria-hidden className={chosen.done && tappedBlock === chosen.id ? "mark-pop" : undefined} />
+                  {chosen.done ? "Hecha" : "La hice"}
+                </button>
+              )}
+            </div>
+            {proposal && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => choose(proposal)} className="press inline-flex h-9 items-center rounded-full bg-ink px-4 text-[13.5px] font-medium text-on-ink">
+                  Sí, es esta
+                </button>
+                <button type="button" onClick={() => setAskOther((v) => !v)} className="inline-flex h-9 items-center rounded-full px-3 text-[13.5px] font-medium text-muted hover:text-fg">
+                  Elegir otra
+                </button>
+              </div>
+            )}
+            {askOther && <p className="reveal text-[12.5px] leading-snug text-muted">Mantené apretado otro bloque (en la compu, clic derecho) y elegí “Prioridad de hoy”.</p>}
+          </div>
+        );
+      })()}
       {blocks.length > 0 ? (
         <ol className="-mx-1 grid gap-0.5">
-          {blocks.map((b) => {
+          {blocks.filter((b) => b.id !== (blocks.some((x) => x.id === priorityId) ? priorityId : proposePriority(blocks)?.id)).map((b) => {
             const free = isFreeBlock(b);
             const range = timeRange(b);
             return (

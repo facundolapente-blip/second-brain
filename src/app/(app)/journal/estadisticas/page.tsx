@@ -9,6 +9,8 @@ import { SlideOnChange } from "@/components/motion-wrap";
 import { JournalMonthNav } from "../month-nav";
 import { NavDim } from "../../gastos/period-step";
 import { JCard, JStat } from "../cards";
+import { getReading, readingReady } from "@/lib/journal-reading";
+import { ReadingCard } from "./reading-card";
 
 export const metadata = { title: "Estadísticas · Journal" };
 
@@ -31,7 +33,7 @@ export default async function StatsPage({ searchParams }: PageProps<"/journal/es
   const current = today.slice(0, 7);
   const mesRaw = typeof sp.mes === "string" ? sp.mes : "";
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(mesRaw) && mesRaw <= current ? mesRaw : current;
-  const s = await getStats(month);
+  const [s, reading] = await Promise.all([getStats(month), getReading(month)]);
   const avg = s.monthMood !== null ? Math.round(s.monthMood) : null;
   const moodTotal = s.moodCounts.reduce((a, b) => a + b, 0);
   const last12 = Array.from({ length: 12 }, (_, i) => shiftMonth(month, i - 11));
@@ -196,6 +198,7 @@ export default async function StatsPage({ searchParams }: PageProps<"/journal/es
         >
           <WeekdayBars values={s.perWeekday} />
         </JCard>
+        <ReadingCard month={month} monthName={formatMonth(month)} initial={reading} entries={s.monthEntries} ready={readingReady()} />
       </main>
     </>
   );

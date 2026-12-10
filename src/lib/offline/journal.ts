@@ -4,6 +4,8 @@
 import { saveEntry as _saveEntry, discardIfEmpty as _discardIfEmpty, setEntryStarred as _setEntryStarred, duplicateEntry as _duplicateEntry, moveEntryDate as _moveEntryDate } from "../journal-actions";
 import { isNetworkError, queueable } from "./queue";
 export { writeOnDay, shareToJournal, deleteEntry, writeWeeklyReview } from "../journal-actions";
+/** Lectura del mes con IA: necesita el servidor (pasa tal cual). */
+export { readMonth } from "../journal-reading-actions";
 export type { EntryInput, SaveResult } from "../journal-actions";
 
 export const saveEntry = queueable("journal.saveEntry", _saveEntry, { key: (id) => id });

@@ -15,7 +15,7 @@ import { reorderTasks, saveTaskColumnOrder, saveTaskColumns, setTaskDeadline, se
 import { ColumnResizers } from "@/components/column-resizers";
 import { addDays, formatShort } from "@/lib/dates";
 import { applyTaskView, daysLeft, isUrgent, TASKS_FOLD_COOKIE, daysLeftLabel, repeatLabel, TASK_STATUS, TASK_VIEWS, type CategoryDTO, type TaskDTO, type TaskStatus, type TaskView, TASK_COLUMNS, TASK_COLUMN_MAX, TASK_COLUMN_MIN, type TaskColumnKey, type TaskColumnWidths, TASK_COLUMN_DRAG, moveTaskColumn, TASK_DRAG, TASKS_LAYOUT_COOKIE, boardTasks, newClientId, repeatNotice, taskFromForm, moveId, nextTaskSort, sortTasksBy, type TaskSort } from "@/lib/plan-logic";
-import { mergeOrder } from "@/components/sortable";
+import { mergeOrder, Sortable, SortableItem } from "@/components/sortable";
 import { cx } from "@/components/ui";
 import { TintedCard } from "@/components/tinted-card";
 import { BlockSheet, type BlockSheetHandle } from "../block-sheet";
@@ -453,19 +453,30 @@ export function TasksBoard({
                 <li>
                   <GroupLabel status={g.status} total={g.total} className="border-b border-line px-1 py-2.5" />
                 </li>
-                {g.tasks.map((t) => (
-                  <TaskRow
-                    key={t.id}
-                    fresh={fresh.has(t.id)}
-                    task={t}
-                    category={t.categoryId ? cats.get(t.categoryId) : null}
-                    today={today}
-                    onOpen={() => sheet.current?.open(t)}
-                    onDone={() => swipeDone(t)}
-                    onWeek={() => swipeWeek(t)}
-                    onMenu={(e) => taskMenu(e, t)}
-                  />
-                ))}
+                {/* Mantener apretado y mover ordena dentro del grupo (como en la compu); sin mover, el menú. */}
+                <Sortable
+                  ids={g.tasks.map((t) => t.id)}
+                  disabled={!canReorder}
+                  onReorder={(next, { id, to }) => {
+                    const after = to === next.length - 1;
+                    reorderRow(id, after ? next[to - 1] : next[to + 1], after);
+                  }}
+                >
+                  {g.tasks.map((t) => (
+                    <SortableItem key={t.id} id={t.id} className="border-b border-line" disabled={!canReorder}>
+                      <TaskRow
+                        fresh={fresh.has(t.id)}
+                        task={t}
+                        category={t.categoryId ? cats.get(t.categoryId) : null}
+                        today={today}
+                        onOpen={() => sheet.current?.open(t)}
+                        onDone={() => swipeDone(t)}
+                        onWeek={() => swipeWeek(t)}
+                        onMenu={(e) => taskMenu(e, t)}
+                      />
+                    </SortableItem>
+                  ))}
+                </Sortable>
               </Fragment>
             ))}
           </ul>
@@ -523,7 +534,7 @@ function TaskRow({
   // Mantener apretada la tarea abre su menú (pedido de Facu, 2026-11-09).
   const hold = useHoldMenu(onMenu);
   return (
-    <li data-task={t.id} {...hold} className={cx("border-b border-line", fresh && "reveal")}>
+    <div data-task={t.id} {...hold} className={cx(fresh && "reveal")}>
       <SwipeRow
         left={done ? undefined : { label: "Hecho", icon: <Check size={20} weight="bold" />, tone: "done", onAction: onDone }}
         right={done ? undefined : { label: "+1 semana", icon: <CalendarDots size={20} weight="bold" />, tone: "accent", onAction: onWeek }}
@@ -552,7 +563,7 @@ function TaskRow({
       )}
       </div>
       </SwipeRow>
-    </li>
+    </div>
   );
 }
 
