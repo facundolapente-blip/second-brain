@@ -17,7 +17,8 @@ import type { EntryDTO } from "@/lib/journal";
 import { tone } from "@/lib/palette";
 import { MoodIcon, StarToggle, useWrite } from "../journal-ui";
 import { journalReturn } from "../journal-nav";
-import { RichBody } from "./rich-body";
+import { RichBody, setSelection } from "./rich-body";
+import { JOURNAL_TEMPLATES, templateBody } from "@/lib/journal-templates";
 
 type Status = "idle" | "pending" | "saving" | "saved" | "local" | "error";
 
@@ -130,6 +131,8 @@ export function Editor({ entry, allTags, today }: { entry: EntryDTO; allTags: st
   const moreSheet = useRef<SheetHandle>(null);
   const confirmSheet = useRef<SheetHandle>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  // La plantilla recién puesta, sin contestar: se guarda como vacía.
+  const template = useRef<string | null>(null);
   const [leaving, startLeaving] = useSafeTransition();
   const [deleting, startDelete] = useSafeTransition();
   const { write } = useWrite();
@@ -288,12 +291,38 @@ export function Editor({ entry, allTags, today }: { entry: EntryDTO; allTags: st
             aria-label="Título"
             className="display autogrow w-full resize-none bg-transparent text-[32px] leading-[1.12] text-wrap outline-none! placeholder:text-faint lg:text-[40px]"
           />
+          {!body.trim() && (
+            <div className="flex flex-wrap items-center gap-1.5" aria-label="Preguntas para arrancar">
+              <span className="kicker mr-1">Preguntas para arrancar</span>
+              {JOURNAL_TEMPLATES.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    const { body: b, caret } = templateBody(t);
+                    template.current = b;
+                    setBody(b);
+                    // Las preguntas solas no cuentan como escrito: se guarda vacío hasta que contestes algo.
+                    requestAnimationFrame(() => {
+                      const el = bodyRef.current;
+                      if (!el) return;
+                      el.focus();
+                      setSelection(el, caret, caret);
+                    });
+                  }}
+                  className="press inline-flex min-h-9 items-center rounded-full border border-line-strong px-3 text-[13px] font-medium text-fg/85 hover:bg-surface-2"
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          )}
           <RichBody
             ref={bodyRef}
             value={body}
             onChange={(v) => {
               setBody(v);
-              update({ body: v });
+              update({ body: v === template.current ? "" : v });
             }}
             placeholder="Contá cómo estuvo tu día."
             label="Texto de la entrada"

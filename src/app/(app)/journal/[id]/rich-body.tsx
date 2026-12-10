@@ -285,7 +285,7 @@ function pointAt(root: HTMLElement, target: number): [Node, number] {
   return walk(root) ?? [root, root.childNodes.length];
 }
 
-function setSelection(root: HTMLElement, start: number, end: number) {
+export function setSelection(root: HTMLElement, start: number, end: number) {
   const sel = window.getSelection();
   if (!sel) return;
   const range = document.createRange();
