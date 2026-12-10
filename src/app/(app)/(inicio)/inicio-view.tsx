@@ -850,7 +850,6 @@ function PlanToday({ d, priorityId: savedPriority }: { d: Dashboard; priorityId:
       meta={meta}
       action={{ href: "/plan", label: "Ver la semana" }}
       progress={real.length ? doneN / real.length : null}
-      className="lg:flex-1"
       bodyClassName="@container"
     >
       {(() => {
