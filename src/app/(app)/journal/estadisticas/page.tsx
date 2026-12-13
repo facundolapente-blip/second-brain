@@ -12,6 +12,9 @@ import { JCard, JStat } from "../cards";
 import { getReading, readingReady } from "@/lib/journal-reading";
 import { ReadingCard } from "./reading-card";
 
+// La lectura del mes con IA puede tardar: hasta 60 s.
+export const maxDuration = 60;
+
 export const metadata = { title: "Estadísticas · Journal" };
 
 const nf = new Intl.NumberFormat("es-UY");

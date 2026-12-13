@@ -1,4 +1,5 @@
 import "server-only";
+import { stripFormat } from "./journal-format";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { toPhotoDTO, type PhotoDTO } from "./photos";
@@ -94,7 +95,7 @@ export async function getEntries({ q, tag, mood, starred, limit = 60 }: EntryFil
     const needle = fold(q.trim());
     const rows = await prisma.journalEntry.findMany({ where: { AND: and }, select: CARD_SELECT, orderBy: ORDER });
     const hits = rows.filter(
-      (r) => fold(r.body).includes(needle) || fold(r.title ?? "").includes(needle) || r.tags.some((t) => fold(t).includes(needle)),
+      (r) => fold(stripFormat(r.body)).includes(needle) || fold(r.title ?? "").includes(needle) || r.tags.some((t) => fold(t).includes(needle)),
     );
     return { entries: hits.slice(0, limit).map((r) => toCard(r)), hasMore: hits.length > limit, ...countByYear(hits.map((r) => r.date)) };
   }
