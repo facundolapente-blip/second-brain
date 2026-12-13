@@ -20,6 +20,8 @@ export const GCAL_TOKEN_KEY = "google_calendar_token";
 const SOURCE = "gcal";
 const API = "https://www.googleapis.com/calendar/v3/calendars/primary";
 export const GCAL_SCOPE = "https://www.googleapis.com/auth/calendar.events";
+/** Mandar mails desde la propia cuenta (el mail diario con el plan; 2026-12-13). Solo mandar, no leer. */
+export const GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send";
 /** Lo que se pide: una semana para atrás y cuatro meses para adelante. */
 const PAST_DAYS = 7;
 const FUTURE_DAYS = 120;
@@ -72,7 +74,7 @@ async function writeState(s: State) {
 let cachedToken: { token: string; exp: number } | null = null;
 
 /** Token de acceso (vale 1 h) a partir del refresh token guardado. */
-async function accessToken(): Promise<string> {
+export async function accessToken(): Promise<string> {
   if (cachedToken && cachedToken.exp > Date.now() + 60_000) return cachedToken.token;
   const client = gcalClient();
   const refresh = await readToken();

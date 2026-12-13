@@ -6,7 +6,8 @@ import { useSafeTransition } from "@/components/safe-action";
 import { Button, ConfirmButton } from "@/components/ui";
 import { TintedCard } from "@/components/tinted-card";
 import { formatShort } from "@/lib/dates";
-import { disconnectGcal, syncGcalNow, type GcalResult } from "@/lib/offline/gcal";
+import { disconnectGcal, sendPlanMailNow, syncGcalNow, type GcalResult } from "@/lib/offline/gcal";
+import { PLAN_MAIL_HOUR, PLAN_MAIL_SUBJECT } from "@/lib/plan-mail-logic";
 import type { GcalStatus } from "@/lib/gcal";
 
 /** "hace 5 min", "hace 2 h", "el 12 oct". */
@@ -99,6 +100,14 @@ export function GcalCard({ status, google }: { status: GcalStatus; google?: stri
             Sincronizar ahora
           </Button>
           {status.created > 0 && <p className="text-[12px] text-muted">Eventos traídos hasta ahora: {status.created}</p>}
+          <div className="grid gap-1.5 border-t border-line pt-3">
+            <p className="text-[13px] leading-relaxed text-muted">
+              Cada mañana desde las {PLAN_MAIL_HOUR}:00 te llega a Gmail «{PLAN_MAIL_SUBJECT}» con el plan de los próximos 7 días y las tareas. Si conectaste Google antes del 13 de diciembre, desconectá y volvé a conectar para darle permiso de mandar el mail.
+            </p>
+            <Button type="button" variant="outline" className="justify-self-start" disabled={busy} onClick={() => start(async () => setResult(await sendPlanMailNow()))}>
+              Mandar el mail ahora
+            </Button>
+          </div>
           <ConfirmButton
             className="justify-self-start"
             confirmLabel="Tocá de nuevo para desconectar"

@@ -2,6 +2,7 @@ import { pushConfigured } from "@/lib/push";
 import { runReminders } from "@/lib/reminders";
 import { syncWatch } from "@/lib/watch";
 import { syncGoogleCalendar } from "@/lib/gcal";
+import { sendPlanMailIfDue } from "@/lib/plan-mail";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -25,10 +26,12 @@ export async function GET(req: Request) {
   const watch = dryRun ? null : await syncWatch({ days: 3 }).catch(() => null);
   // Y los eventos de Google Calendar (si está configurado).
   const calendar = dryRun ? null : await syncGoogleCalendar({ force: true }).catch(() => null);
+  // El mail del plan y las tareas, una vez por día desde las 7 (va a Gmail para el asistente de Facu).
+  const mail = dryRun ? null : await sendPlanMailIfDue().catch((e) => `mail del plan: ${e instanceof Error ? e.message : e}`);
   if (!dryRun && !pushConfigured()) return Response.json({ ok: false, error: "Faltan las claves VAPID" }, { status: 500 });
   try {
     const run = await runReminders({ dryRun, hour: Number.isInteger(hora) && hora >= 0 && hora <= 23 ? hora : undefined });
-    return Response.json({ ok: true, ...run, reloj: watch, calendario: calendar });
+    return Response.json({ ok: true, ...run, reloj: watch, calendario: calendar, mail });
   } catch (e) {
     return Response.json({ ok: false, error: e instanceof Error ? e.message : String(e) }, { status: 500 });
   }

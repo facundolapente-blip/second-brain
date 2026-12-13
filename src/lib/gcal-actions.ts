@@ -32,3 +32,12 @@ export async function disconnectGcal(): Promise<GcalResult> {
   refrescar();
   return { ok: true, message: "Google Calendar desconectado." };
 }
+
+/** "Mandar el mail del plan ahora" en Datos (el mismo que sale solo cada mañana). */
+export async function sendPlanMailNow(): Promise<GcalResult> {
+  await exigirSesion();
+  if (!(await gcalReady())) return { ok: false, error: "Primero conectá Google." };
+  const { sendPlanMail } = await import("./plan-mail");
+  const r = await sendPlanMail();
+  return r.ok ? { ok: true, message: `Mandado a ${r.to}.` } : r;
+}

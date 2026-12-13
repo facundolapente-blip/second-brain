@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getUsuario } from "@/lib/session";
-import { GCAL_SCOPE, gcalClient } from "@/lib/gcal";
+import { GCAL_SCOPE, GMAIL_SEND_SCOPE, gcalClient } from "@/lib/gcal";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +21,7 @@ export async function GET(req: Request) {
     client_id: client.id,
     redirect_uri: `${origin}/api/google/callback`,
     response_type: "code",
-    scope: GCAL_SCOPE,
+    scope: `${GCAL_SCOPE} ${GMAIL_SEND_SCOPE}`,
     // Sin esto Google no da el permiso para seguir conectado (refresh token).
     access_type: "offline",
     prompt: "consent",
