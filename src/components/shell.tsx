@@ -3,13 +3,14 @@
 import { PillSwitch } from "./pill-switch";
 import { notifyInfo, UndoToast } from "./undo-toast";
 import { ContextMenuHost } from "./context-menu";
+import { GlobalSearch, openSearch } from "./global-search";
 import { FocusPill } from "./focus-pill";
 import { PullToRefresh } from "./pull-refresh";
 import { plainClick } from "./tab-nav";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Bell, CalendarCheck, ChartLineUp, ChartPolar, Timer, Compass, ClipboardText, ClockCounterClockwise, Database, Heartbeat, House, List, Medal, Note, Notebook, SignOut, Wallet, type Icon } from "@phosphor-icons/react";
+import { Bell, CalendarCheck, ChartLineUp, ChartPolar, Timer, Compass, ClipboardText, ClockCounterClockwise, Database, Heartbeat, House, List, MagnifyingGlass, Medal, Note, Notebook, SignOut, Wallet, type Icon } from "@phosphor-icons/react";
 import { signOut } from "@/lib/auth-client";
 import { THEME_COLOR, THEME_COOKIE, THEMES, type Theme } from "@/lib/theme";
 import { BrainMark, ICON_GRADIENT } from "@/lib/brand";
@@ -133,6 +134,18 @@ function Nav({ onNavigate, toolOrder, onToolOrder }: { onNavigate?: () => void; 
           style={{ translate: `0 ${mark.y}px`, height: mark.h }}
         />
       )}
+      <button
+        type="button"
+        onClick={() => {
+          onNavigate?.();
+          openSearch();
+        }}
+        className="press mb-2 flex h-10 w-full items-center gap-2.5 rounded-xl border border-line bg-surface px-3 text-[14px] text-side-fg hover:text-side-on lg:[@media(max-height:980px)]:mb-1 lg:[@media(max-height:980px)]:h-9"
+      >
+        <MagnifyingGlass size={16} aria-hidden />
+        <span className="flex-1 text-left">Buscar</span>
+        <kbd className="hidden font-mono text-[11px] text-faint lg:inline">Ctrl K</kbd>
+      </button>
       <ul className="grid gap-1 lg:[@media(max-height:980px)]:gap-0.5">
         {MODULES.map((m, i) => {
           const active = isActive(m.href, m.href === "/");
@@ -567,6 +580,7 @@ export function Shell({ children, theme, toolOrder: savedToolOrder }: { children
       </a>
       <UndoToast />
       <ContextMenuHost />
+      <GlobalSearch />
       <FocusPill />
       <PullToRefresh />
       <div className="lg:grid lg:grid-cols-[256px_1fr] print:block">

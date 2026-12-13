@@ -14,6 +14,7 @@ import { NIGHT_HOUR } from "@/lib/ritual-logic";
 export function RitualRow({
   d,
   checkin,
+  capture,
   plan,
   habits,
   aside,
@@ -23,6 +24,8 @@ export function RitualRow({
   d: Dashboard;
   /** La tarjeta "¿Cómo estás?" (va debajo del saludo, siempre en el mismo lugar del árbol). */
   checkin: React.ReactNode;
+  /** "Anotar rápido" (arriba de Plan de hoy). */
+  capture: React.ReactNode;
   /** "Plan de hoy" (va a la derecha, debajo de la tarea prioritaria; pedido de Facu 2026-11-14). */
   plan: React.ReactNode;
   /** La tarjeta de Notas (izquierda, al final; se estira y se llena con las notas que entran). */
@@ -66,6 +69,7 @@ export function RitualRow({
         <div className="min-w-0 max-lg:order-4 lg:contents">{habits}</div>
       </div>
       <div className="min-w-0 max-lg:contents lg:col-span-5 lg:flex lg:flex-col lg:gap-5">
+        <div className="min-w-0 max-lg:order-1 lg:contents">{capture}</div>
         <div className="min-w-0 max-lg:order-1 lg:contents">{plan}</div>
         {aside}
       </div>

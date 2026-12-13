@@ -5,6 +5,7 @@ import { quiet, useSafeTransition } from "@/components/safe-action";
 import { QuoteCard } from "./quote-card";
 import { MementoCard } from "./memento-card";
 import { RitualRow } from "./ritual-row";
+import { QuickCapture } from "./quick-capture";
 import type { RitualData } from "@/lib/ritual";
 import { NIGHT_HOUR } from "@/lib/ritual-logic";
 import type { MementoConfig } from "@/lib/memento";
@@ -220,6 +221,7 @@ export function InicioView({
               night={d.checkin.night}
             />
           }
+          capture={<QuickCapture />}
           plan={<PlanToday d={d} priorityId={ritual.ritual?.frogBlockId ?? null} />}
           habits={<HabitsToday d={d} store={habitProgress} />}
           aside={

@@ -267,7 +267,7 @@ async function planCategoryGuess(rawTitle: string) {
 
 const PRIORITY_NAMES = ["", "baja", "media", "alta", "urgente"];
 
-async function createTask(rawTitle: string, deadline: string | null, today: string, priority?: number, notes?: string): Promise<string> {
+export async function createTask(rawTitle: string, deadline: string | null, today: string, priority?: number, notes?: string): Promise<string> {
   const { categoryId, title, name } = await planCategoryGuess(rawTitle);
   const first = await prisma.planTask.aggregate({ _min: { order: true } });
   const created = await prisma.planTask.create({

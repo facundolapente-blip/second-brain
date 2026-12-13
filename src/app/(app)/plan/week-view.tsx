@@ -135,7 +135,7 @@ export function WeekView({
   // Elegir otro día en la tira del celular: la lista entra desde ese lado.
   const [daySlide, setDaySlide] = useState("");
   // Un día con menos bloques no achica la página (ver useKeepHeight).
-  const [keepRef, keepStyle, keepHeight] = useKeepHeight<HTMLDivElement>();
+  const [keepRef, keepStyle, keepHeight] = useKeepHeight<HTMLElement>({ page: true });
   const pickDay = (d: string) => {
     if (d === selected) return;
     keepHeight();
@@ -520,7 +520,7 @@ export function WeekView({
         />
       </div>
 
-      <main className="mx-auto max-w-6xl px-4 lg:max-w-[110rem] lg:px-10">
+      <main ref={keepRef} style={keepStyle} className="mx-auto max-w-6xl px-4 lg:max-w-[110rem] lg:px-10">
         {top}
         {/* La semana: tarjeta con cabecera teñida. En la banda, el período con sus flechas,
             cuántos bloques van hechos (con la barra) y los selectores Día/Semana y Lista/Por horas. */}
@@ -616,7 +616,7 @@ export function WeekView({
               <>
                 {/* Deslizar sobre el mes cambia de mes; tocar un día lo elige. */}
                 <MonthMini {...stripSwipe} month={month} days={days} today={today} byDay={byDay} cats={cats} selected={selected} onPick={pickDay} className={cx("mb-4", slide)} />
-                <div key={selected} {...listSwipe} ref={keepRef} style={keepStyle} className={daySlide || slide || undefined}>
+                <div key={selected} {...listSwipe} className={daySlide || slide || undefined}>
                   <DayList
                     day={selected}
                     today={today}
@@ -676,7 +676,7 @@ export function WeekView({
                   })}
                 </div>
                 {/* Deslizar de costado sobre la lista cambia de día (como tocar otro en la tira). */}
-                <div {...listSwipe} key={`${view}-${selected}`} ref={keepRef} style={keepStyle} className={daySlide || slide || (viewSwap ? "swap" : undefined)}>
+                <div {...listSwipe} key={`${view}-${selected}`} className={daySlide || slide || (viewSwap ? "swap" : undefined)}>
                   {view === "lista" ? (
                     <DayList
                       day={selected}
