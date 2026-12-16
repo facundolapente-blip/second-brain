@@ -219,6 +219,7 @@ function TracksPanel({ habit, today }: { habit: HabitDTO; today: string }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useSafeTransition();
   return (
+    <div id="pistas" className="scroll-mt-24">
     <Panel icon={ArrowCounterClockwise} title="Pistas" meta={habit.tracks.length ? `${habit.tracks.length + 1} pistas` : "Una sola pista"}>
       <p className="max-w-[60ch] text-[14px] leading-relaxed text-muted">
         Una pista nueva arranca la racha y el puntaje desde cero sin borrar nada. El historial anterior se sigue
@@ -283,6 +284,7 @@ function TracksPanel({ habit, today }: { habit: HabitDTO; today: string }) {
       )}
       {error && <p className="text-sm text-danger">{error}</p>}
     </Panel>
+    </div>
   );
 }
 

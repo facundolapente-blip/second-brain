@@ -4,6 +4,7 @@ import { useSafeTransition } from "@/components/safe-action";
 import { notifyDeleted } from "@/components/undo-toast";
 import { useOnNew } from "@/components/nav-add";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import {
   Leaf,
@@ -253,6 +254,7 @@ function HabitCard({
   onEdit: () => void;
 }) {
   const [, startTransition] = useSafeTransition();
+  const router = useRouter();
   const tap = useDayTap(habit, logs, mark, onDetail);
   // Un archivado se mira como estaba el día que se archivó.
   const today = habit.archivedOn && habit.archivedOn < realToday ? habit.archivedOn : realToday;
@@ -331,6 +333,8 @@ function HabitCard({
             )}
             items={[
               { label: "Editar", icon: <PencilSimple size={16} />, onSelect: onEdit },
+              // Reiniciar = pista nueva (racha y puntaje desde cero, sin borrar nada).
+              { label: "Reiniciar (pista nueva)", icon: <ArrowCounterClockwise size={16} />, onSelect: () => router.push(`/habitos/${habit.id}?tab=editar#pistas`) },
               habit.archived
                 ? {
                     label: "Restaurar",
