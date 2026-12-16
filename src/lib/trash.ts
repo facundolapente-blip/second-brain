@@ -25,6 +25,7 @@ export type TrashKind =
   | "goal"
   | "habit"
   | "habitCategory"
+  | "habitTrack"
   | "journal"
   | "block"
   | "task"
@@ -52,6 +53,7 @@ const MODULE: Record<TrashKind, Module> = {
   goal: "gastos",
   habit: "habitos",
   habitCategory: "habitos",
+  habitTrack: "habitos",
   journal: "journal",
   block: "plan",
   task: "plan",
@@ -78,6 +80,7 @@ export const KIND_LABEL: Record<TrashKind, string> = {
   goal: "Meta de ahorro",
   habit: "Hábito",
   habitCategory: "Categoría de hábitos",
+  habitTrack: "Pista de hábito",
   journal: "Entrada del journal",
   block: "Bloque del plan",
   task: "Tarea",
@@ -187,6 +190,24 @@ async function snapshot(kind: TrashKind, id: string, db: Db): Promise<Snapshot |
       if (!h) return null;
       const { tracks, logs, ...row } = h;
       return { label: `${h.name} (${logs.length} marcas)`, data: { row, tracks, logs } };
+    }
+    case "habitTrack": {
+      // Una pista cerrada (id de `HabitTrack`) o la actual ("<habitId>:actual"): sus marcas
+      // se van con ella. Borrar la actual vuelve a la anterior (como "Unir", pero sin sus marcas).
+      const current = id.endsWith(":actual");
+      const habitId = current ? id.slice(0, -":actual".length) : (await db.habitTrack.findUnique({ where: { id } }))?.habitId;
+      if (!habitId) return null;
+      const h = await db.habit.findUnique({ where: { id: habitId }, include: { tracks: { orderBy: { endDate: "desc" } } } });
+      if (!h) return null;
+      const track = current ? h.tracks[0] : h.tracks.find((t) => t.id === id);
+      if (!track) return null;
+      const from = current ? h.startDate : track.startDate;
+      const logs = await db.habitLog.findMany({ where: { habitId, date: current ? { gte: from } : { gte: from, lte: track.endDate } } });
+      const { startDate, frequency, weekdays, timesPerWeek, weekStart, target } = h;
+      return {
+        label: `${h.name}: pista ${current ? "actual" : `${formatShort(fromDbDate(track.startDate))} al ${formatShort(fromDbDate(track.endDate))}`} (${logs.length} marcas)`,
+        data: { row: track, habitId, current, track, habit: { startDate, frequency, weekdays, timesPerWeek, weekStart, target }, logs },
+      };
     }
     case "habitCategory": {
       const c = await db.habitCategory.findUnique({ where: { id } });
@@ -303,6 +324,17 @@ async function remove(kind: TrashKind, id: string, db: Db) {
     goal: () => db.savingsGoal.deleteMany({ where: { id } }),
     habit: () => db.habit.deleteMany({ where: { id } }),
     habitCategory: () => db.habitCategory.deleteMany({ where: { id } }),
+    habitTrack: async () => {
+      const snap = await snapshot("habitTrack", id, db);
+      if (!snap) return;
+      const d = snap.data as unknown as { habitId: string; current: boolean; track: { id: string; startDate: Date; endDate: Date; frequency: string; weekdays: number[]; timesPerWeek: number; weekStart: number; target: number }; logs: { id: string }[] };
+      await db.habitLog.deleteMany({ where: { id: { in: d.logs.map((l) => l.id) } } });
+      await db.habitTrack.delete({ where: { id: d.track.id } });
+      if (d.current) {
+        const { startDate, frequency, weekdays, timesPerWeek, weekStart, target } = d.track;
+        await db.habit.update({ where: { id: d.habitId }, data: { startDate, frequency, weekdays, timesPerWeek, weekStart, target } });
+      }
+    },
     journal: () => db.journalEntry.deleteMany({ where: { id } }),
     block: () => db.planBlock.deleteMany({ where: { id } }),
     task: () => db.planTask.deleteMany({ where: { id } }),
@@ -504,6 +536,24 @@ export async function restoreSnapshot(kind: TrashKind, data: Snap, db: Db = pris
       await db.habit.create({ data: { ...row, ladder: row.ladder ?? Prisma.DbNull, parts: row.parts ?? Prisma.DbNull, categoryId: await orNull(exists.habitCategory, row.categoryId) } });
       const tracks = (data.tracks as never[]) ?? [];
       if (tracks.length) await db.habitTrack.createMany({ data: tracks });
+      const logs = ((data.logs as Record<string, unknown>[]) ?? []).map((l) => ({ ...l, parts: l.parts ?? Prisma.DbNull })) as never[];
+      for (let i = 0; i < logs.length; i += 1000) await db.habitLog.createMany({ data: logs.slice(i, i + 1000), skipDuplicates: true });
+      return null;
+    }
+    case "habitTrack": {
+      const habitId = data.habitId as string;
+      if (!(await exists.habit(habitId))) return "Ese hábito ya no existe: restaurá primero el hábito.";
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const track = data.track as any;
+      if (await db.habitTrack.findUnique({ where: { id: track.id }, select: { id: true } })) return "Esa pista ya está.";
+      if (data.current) {
+        const h = await db.habit.findUnique({ where: { id: habitId }, select: { startDate: true } });
+        if (h && h.startDate.toISOString() !== new Date(track.startDate).toISOString()) {
+          return "El hábito cambió de pista después de borrarla: no se puede volver atrás.";
+        }
+        await db.habit.update({ where: { id: habitId }, data: data.habit as never });
+      }
+      await db.habitTrack.create({ data: track });
       const logs = ((data.logs as Record<string, unknown>[]) ?? []).map((l) => ({ ...l, parts: l.parts ?? Prisma.DbNull })) as never[];
       for (let i = 0; i < logs.length; i += 1000) await db.habitLog.createMany({ data: logs.slice(i, i + 1000), skipDuplicates: true });
       return null;

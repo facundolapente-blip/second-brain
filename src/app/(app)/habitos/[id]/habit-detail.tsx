@@ -26,7 +26,7 @@ import {
   X,
   type Icon,
 } from "@phosphor-icons/react";
-import { archiveHabit, deleteHabit, mergeLastTrack, startNewTrack } from "@/lib/offline/habit";
+import { archiveHabit, deleteHabit, deleteTrack, mergeLastTrack, startNewTrack } from "@/lib/offline/habit";
 import { addDays, formatLong, formatShort, monthBounds, shiftMonth, startOfWeek } from "@/lib/dates";
 import {
   isDone,
@@ -226,20 +226,30 @@ function TracksPanel({ habit, today }: { habit: HabitDTO; today: string }) {
         viendo eligiendo &quot;Todas las pistas&quot;.
       </p>
       <ul className="grid gap-1 text-sm">
-        <li className="flex justify-between gap-3 py-1">
-          <span className="font-medium">Actual</span>
-          <span className="tabular text-muted">
-            desde {formatShort(habit.startDate)} {habit.startDate.slice(0, 4)}
-          </span>
-        </li>
+        <TrackRow
+          label={<span className="font-medium">Actual</span>}
+          dates={`desde ${formatShort(habit.startDate)} ${habit.startDate.slice(0, 4)}`}
+          // La única pista no se borra (sería borrar el hábito); la actual vuelve a la anterior.
+          onDelete={habit.tracks.length ? () => deleteTrack(habit.id, "actual") : null}
+          undo="Pista actual borrada"
+          pending={pending}
+          run={startTransition}
+          onError={setError}
+        />
         {habit.tracks
           .map((t, i) => ({ t, i }))
           .reverse()
           .map(({ t, i }) => (
-            <li key={i} className="flex justify-between gap-3 py-1">
-              <span>Pista {i + 1}</span>
-              <span className="tabular text-muted">{trackLabel(t.startDate, t.endDate)}</span>
-            </li>
+            <TrackRow
+              key={t.id ?? i}
+              label={<span>Pista {i + 1}</span>}
+              dates={trackLabel(t.startDate, t.endDate)}
+              onDelete={t.id ? () => deleteTrack(habit.id, t.id!) : null}
+              undo={`Pista ${i + 1} borrada`}
+              pending={pending}
+              run={startTransition}
+              onError={setError}
+            />
           ))}
       </ul>
       <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
@@ -285,6 +295,52 @@ function TracksPanel({ habit, today }: { habit: HabitDTO; today: string }) {
       {error && <p className="text-sm text-danger">{error}</p>}
     </Panel>
     </div>
+  );
+}
+
+/** Una pista con su papelera (segundo toque para borrar; se va a la papelera con sus marcas). */
+function TrackRow({
+  label,
+  dates,
+  onDelete,
+  undo,
+  pending,
+  run,
+  onError,
+}: {
+  label: React.ReactNode;
+  dates: string;
+  onDelete: (() => Promise<{ ok: boolean; error?: string } | void>) | null;
+  undo: string;
+  pending: boolean;
+  run: (fn: () => Promise<void>) => void;
+  onError: (e: string | null) => void;
+}) {
+  return (
+    <li className="flex min-h-11 items-center justify-between gap-3">
+      {label}
+      <span className="ml-auto tabular text-muted">{dates}</span>
+      {onDelete ? (
+        <ConfirmButton
+          undo={undo}
+          disabled={pending}
+          confirmLabel="¿Borrar?"
+          className="h-9! shrink-0 px-2.5! text-[13px]!"
+          onConfirm={() =>
+            run(async () => {
+              onError(null);
+              const r = await onDelete();
+              if (r && !r.ok) onError(r.error ?? "No se pudo borrar.");
+            })
+          }
+        >
+          <Trash size={16} aria-hidden />
+          <span className="sr-only">Borrar pista</span>
+        </ConfirmButton>
+      ) : (
+        <span className="w-9 shrink-0" aria-hidden />
+      )}
+    </li>
   );
 }
 

@@ -4,6 +4,7 @@ import { safeForm, useSafeTransition } from "@/components/safe-action";
 import { forwardRef, useActionState, useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from "react";
 import { Flag } from "@phosphor-icons/react";
 import { saveHabit, startNewTrack } from "@/lib/offline/habit";
+import { notifyInfo } from "@/components/undo-toast";
 import { WEEKDAY_SHORT, type Frequency, type LogMap } from "@/lib/habit-logic";
 import { HabitAvatar } from "@/lib/habit-icons";
 import { tone } from "@/lib/palette";
@@ -489,8 +490,9 @@ function ResetTrack({ habitId, today, onDone }: { habitId: string; today: string
             setError(null);
             startTransition(async () => {
               const r = await startNewTrack(habitId, date);
-              if (!r.ok) setError(r.error);
-              else onDone?.();
+              if (!r.ok) return setError(r.error);
+              notifyInfo(date === today ? "Listo: el hábito arranca de cero desde hoy" : "Listo: el hábito arranca de cero en una pista nueva");
+              onDone?.();
             });
           }}
         >

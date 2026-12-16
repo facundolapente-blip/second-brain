@@ -421,6 +421,8 @@ export function nextStatus(current: DayLog | undefined): LogStatus | null {
 
 /** Una pista cerrada, con la configuración que tenía. */
 export type PastTrack = Pick<HabitRule, "frequency" | "weekdays" | "timesPerWeek" | "weekStart" | "target"> & {
+  /** Id de la fila (`HabitTrack`), para borrarla. */
+  id?: string;
   startDate: string;
   endDate: string;
 };

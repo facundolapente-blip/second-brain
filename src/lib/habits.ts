@@ -104,6 +104,7 @@ function toDTO(h: HabitRow): HabitDTO {
     neverTwice: h.neverTwice,
     parts: parseParts(h.parts),
     tracks: h.tracks.map((t) => ({
+      id: t.id,
       startDate: fromDbDate(t.startDate),
       endDate: fromDbDate(t.endDate),
       frequency: t.frequency as Frequency,

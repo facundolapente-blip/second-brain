@@ -407,6 +407,15 @@ export async function mergeLastTrack(habitId: string): Promise<ActionResult> {
   return { ok: true };
 }
 
+/** Borra una pista con sus marcas (a la papelera). "actual" = la de ahora: vuelve a la anterior. */
+export async function deleteTrack(habitId: string, trackId: string | "actual"): Promise<ActionResult> {
+  await exigirSesion();
+  const ok = await trashAndDelete("habitTrack", trackId === "actual" ? `${habitId}:actual` : trackId);
+  if (!ok) return { ok: false, error: trackId === "actual" ? "No hay una pista anterior a la que volver." : "Esa pista ya no existe." };
+  refrescar();
+  return { ok: true };
+}
+
 export async function archiveHabit(id: string, archived: boolean) {
   await exigirSesion();
   const h = await prisma.habit.update({ where: { id }, data: { archivedAt: archived ? new Date() : null } });
