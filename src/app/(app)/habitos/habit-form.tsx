@@ -1,14 +1,14 @@
 "use client";
 
-import { safeForm } from "@/components/safe-action";
+import { safeForm, useSafeTransition } from "@/components/safe-action";
 import { forwardRef, useActionState, useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from "react";
 import { Flag } from "@phosphor-icons/react";
-import { saveHabit } from "@/lib/offline/habit";
+import { saveHabit, startNewTrack } from "@/lib/offline/habit";
 import { WEEKDAY_SHORT, type Frequency, type LogMap } from "@/lib/habit-logic";
 import { HabitAvatar } from "@/lib/habit-icons";
 import { tone } from "@/lib/palette";
 import type { CategoryDTO, HabitDTO } from "@/lib/habits";
-import { Button, cx, Field, Input, inputClass, Segmented, Sheet, type SheetHandle } from "@/components/ui";
+import { Button, ConfirmButton, cx, Field, Input, inputClass, Segmented, Sheet, type SheetHandle } from "@/components/ui";
 import { daysText, LADDER_DEFAULT_WEEKS, planSteps, planTarget, replanLadder, stepConfig, stepTitle, type Ladder, type LadderStep } from "@/lib/habit-ladder";
 import { ladderEditChanged, ladderEditOf, LadderEditSection, LadderPlanner, type LadderEdit } from "./ladder";
 import { draftsOf, newPartDraft, PartsEditor, partsPayload, type PartDraft } from "./parts";
@@ -129,6 +129,7 @@ export function HabitFormBody({
   today,
   hasHistory = false,
   onSaved,
+  showReset = true,
 }: {
   initial: Draft;
   categories: CategoryDTO[];
@@ -136,6 +137,8 @@ export function HabitFormBody({
   /** El hábito ya tiene marcas en la pista actual. */
   hasHistory?: boolean;
   onSaved?: () => void;
+  /** "Reiniciar" arriba de Guardar (en el detalle ya está la tarjeta Pistas). */
+  showReset?: boolean;
 }) {
   const [draft, setDraft] = useState<Draft>(initial);
   const [state, action, pending] = useActionState(safeForm(saveHabit), null);
@@ -423,6 +426,8 @@ export function HabitFormBody({
         />
       )}
 
+      {showReset && draft.id && !askTrack && <ResetTrack habitId={draft.id} today={today} onDone={onSaved} />}
+
       {state && !state.ok && <p className="reveal text-sm text-danger">{state.error}</p>}
 
       {askTrack ? (
@@ -453,6 +458,47 @@ export function HabitFormBody({
         </Button>
       )}
     </form>
+  );
+}
+
+/** Reiniciar = pista nueva: racha y puntaje desde cero, el historial queda guardado. */
+function ResetTrack({ habitId, today, onDone }: { habitId: string; today: string; onDone?: () => void }) {
+  const [date, setDate] = useState(today);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useSafeTransition();
+  return (
+    <div className="grid gap-2">
+      <span className="kicker">Reiniciar el hábito</span>
+      <p className="text-[13px] leading-relaxed text-muted">
+        Arranca una pista nueva: la racha y el puntaje vuelven a cero. No se borra nada; lo anterior se sigue viendo en Estadísticas.
+      </p>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+        <input
+          type="date"
+          value={date}
+          max={today}
+          onChange={(e) => setDate(e.target.value)}
+          aria-label="Desde qué día se reinicia"
+          className={cx(inputClass, "min-w-0")}
+        />
+        <ConfirmButton
+          disabled={pending}
+          className="border border-line-strong"
+          confirmLabel="Tocá de nuevo para reiniciar"
+          onConfirm={() => {
+            setError(null);
+            startTransition(async () => {
+              const r = await startNewTrack(habitId, date);
+              if (!r.ok) setError(r.error);
+              else onDone?.();
+            });
+          }}
+        >
+          Reiniciar
+        </ConfirmButton>
+      </div>
+      {error && <p className="text-sm text-danger">{error}</p>}
+    </div>
   );
 }
 
